@@ -36,6 +36,12 @@ BLOCKS = ([(a, 2) for a in P.PAIRS.values()]
           + [(0xA0, 7)])
 
 
+def fmt_auto_sleep(v):
+    """Mesmo formato do app oficial: v em unidades de 10 s."""
+    s = v * 10
+    return f"{s} s" if s < 60 else f"{s // 60} min"
+
+
 def to_rgba(rgb):
     c = Gdk.RGBA()
     c.red, c.green, c.blue, c.alpha = rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, 1.0
@@ -180,8 +186,7 @@ class Window(Adw.ApplicationWindow):
         g.add(self.angle)
         self.ripple = Adw.SwitchRow(title="Ripple control")
         g.add(self.ripple)
-        self.motion = Adw.SwitchRow(title="Motion sync",
-                                    subtitle="Nome inferido do app oficial (byte 0xAB)")
+        self.motion = Adw.SwitchRow(title="Motion sync")
         g.add(self.motion)
         page.add(g)
 
@@ -189,6 +194,10 @@ class Window(Adw.ApplicationWindow):
         self.sleep = Adw.SpinRow.new_with_range(10, 2550, 10)
         self.sleep.set_title("Dormir após (segundos)")
         g.add(self.sleep)
+        self.auto_sleep = Adw.ComboRow(
+            title="Auto sleep",
+            model=Gtk.StringList.new([fmt_auto_sleep(v) for v in P.AUTO_SLEEP_VALUES]))
+        g.add(self.auto_sleep)
         page.add(g)
         return page
 
@@ -234,6 +243,9 @@ class Window(Adw.ApplicationWindow):
         self.motion.set_active(bool(pair("motion_sync")))
         self.sleep.set_value(max(10, pair("sleep") * 10))
         self.led_off_moving.set_active(bool(pair("led_off_moving")))
+        av = pair("auto_sleep")
+        self.auto_sleep.set_selected(
+            P.AUTO_SLEEP_VALUES.index(av) if av in P.AUTO_SLEEP_VALUES else 3)
 
         mode, r, g, b, spd, bri = cfg[0xA0:0xA6]
         modes = [v for _, v in LED_OPTIONS]
@@ -275,6 +287,7 @@ class Window(Adw.ApplicationWindow):
         put_pair("motion_sync", int(self.motion.get_active()))
         put_pair("sleep", int(self.sleep.get_value()) // 10)
         put_pair("led_off_moving", int(self.led_off_moving.get_active()))
+        put_pair("auto_sleep", P.AUTO_SLEEP_VALUES[self.auto_sleep.get_selected()])
 
         led = self._led_ui()
         if led != self.loaded_led:

@@ -96,12 +96,33 @@ Quase todo valor simples é um par `[v, 0x55 - v]`.
 | `0x60–0x9F` | matriz de botões: 16 × `[tipo, b1, b2, chk]` | [C] `FUN_00451ce0` |
 | `0xA0–0xA6` | LED principal: `[modo, R, G, B, velocidade, brilho, chk]` | [C] `FUN_00411550` |
 | `0xA9` | debounce (ms) | [C] |
-| `0xAB` | flag booleana (nome desconhecido) | [C] / [I] |
-| `0xAD` | tempo para dormir ÷ 10 | [C] |
+| `0xAB` | motion sync (0/1) | [C] |
+| `0xAD` | tempo para dormir ÷ 10 (chave `SleepTime` do Cfg) | [C] |
 | `0xAF` | angle snapping | [C] |
 | `0xB1` | ripple control | [C] |
 | `0xB3` | apagar LED ao mover | [C] |
-| `0xB5`, `0xB7` | outros pares, significado desconhecido | [C] / [I] |
+| `0xB5` | auto sleep, em unidades de 10 s (ver abaixo) | [C] |
+| `0xB7` | modo do sensor HP/LP (1 = HP, 0 = LP); oculto neste modelo | [C] / [I] |
+
+### Bytes que estavam sem nome
+
+- **`0xAB` = motion sync.** O controle que grava esse byte (`+0x77c` na
+  struct de configuração) é desenhado com o rótulo `tc_adv_str17`, que no
+  `text.xml` é "Motion sync". O valor padrão do app é 1. [C]
+- **`0xB5` = auto sleep.** O byte vem do diálogo `CAutoSleepDlg`, que só
+  aparece em modelos com `ShowAutoSleep=1` no `Cfg.ini` (caso do MID 2). As
+  opções são `1, 2, 3, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60`. O app mostra
+  `valor × 10` segundos e passa a exibir em minutos a partir de 60 s, então as
+  opções vão de 10 s a 10 min. O padrão é 6 (1 min). [C]
+  Qual é a diferença exata entre esse tempo e o `0xAD` não está no código do app,
+  que só grava os dois. [I]
+- **`0xB7` = HP/LP.** É um par de botões de rádio com os textos fixos "HP" e
+  "LP" (`0x5A9F70`, `0x5A9F78`). O valor 1 marca HP e 0 marca LP; o padrão do app
+  é 1. Os botões só são criados quando o modelo define uma posição para eles
+  (campo `+0x660` do dispositivo), e o `Cfg.ini` do MID 2 não define. No mouse
+  testado, `0xB7`/`0xB8` vêm `ff ff`, ou seja, EEPROM nunca gravada. Pelo nome
+  e pelo sensor, HP/LP deve ser o modo High Performance / Low Power do PAW3395,
+  mas isso é inferência. [C] / [I]
 | `0x100–0x2FF` | dados de teclas combinadas | [C] |
 | `0x301+` | macros, blocos de `0x180` bytes | [C] |
 
@@ -176,7 +197,8 @@ python3 pantera.py dpi 0 1600         # [escrita] estágio 0 = 1600 DPI
 python3 pantera.py stages 2           # [escrita] quantos estágios ficam ativos (0x02)
 python3 pantera.py stage 1            # [escrita] estágio atual (0x04)
 python3 pantera.py led steady --color 00ffff --brightness 10   # [escrita]
-python3 pantera.py set debounce 4     # [escrita] lod/debounce/sleep/angle-snap/ripple/led-off-moving
+python3 pantera.py set debounce 4     # [escrita] lod/debounce/sleep/auto-sleep/angle-snap/ripple/led-off-moving/motion-sync
+python3 pantera.py set auto-sleep 60  # [escrita] auto sleep em segundos (10, 20, 30, 60, 120 ... 600)
 ```
 
 Os comandos de escrita gravam os mesmos endereços que o app oficial, mas ainda

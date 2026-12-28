@@ -73,8 +73,13 @@ DPI_MIN, DPI_MAX, DPI_STEP = 50, 26000, 50
 PAIRS = {
     "polling": 0x00, "stages": 0x02, "current": 0x04, "lod": 0x0A,
     "debounce": 0xA9, "motion_sync": 0xAB, "sleep": 0xAD, "angle_snap": 0xAF,
-    "ripple": 0xB1, "led_off_moving": 0xB3,
+    "ripple": 0xB1, "led_off_moving": 0xB3, "auto_sleep": 0xB5,
 }
+# 0xB7 = modo HP/LP do sensor. O app oficial esconde essa opção neste modelo e a
+# EEPROM vem apagada (ff ff), então ela não é exposta aqui.
+
+# Opções do auto sleep (0xB5) no app oficial, em unidades de 10 s (10 s a 10 min)
+AUTO_SLEEP_VALUES = [1, 2, 3, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60]
 
 
 def encode_dpi(x, y=None):
@@ -271,14 +276,15 @@ def decode_config(cfg):
         "checksum_ok": chk([m, r, g, b, spd, bri]) == c,
     }
     info["debounce_ms"] = pair(0xA9)
-    info["0xAB (?)"] = pair(0xAB)
+    info["motion_sync"] = pair(0xAB)
     v, ok = pair(0xAD)
     info["sleep_s"] = (v * 10, ok)
     info["angle_snap"] = pair(0xAF)
     info["ripple"] = pair(0xB1)
     info["led_off_moving"] = pair(0xB3)
-    info["0xB5 (?)"] = pair(0xB5)
-    info["0xB7 (?)"] = pair(0xB7)
+    v, ok = pair(0xB5)
+    info["auto_sleep_s"] = (v * 10, ok)
+    info["hp_lp (oculto)"] = pair(0xB7)
     info["keys_raw"] = [cfg[0x60 + 4 * i: 0x64 + 4 * i].hex() for i in range(16)]
     return info
 
@@ -348,9 +354,14 @@ def cmd_led(m, a):
 
 def cmd_set(m, a):
     addrs = {"lod": 0x0A, "debounce": 0xA9, "angle-snap": 0xAF, "ripple": 0xB1,
-             "led-off-moving": 0xB3}
+             "led-off-moving": 0xB3, "motion-sync": 0xAB}
     if a.name == "sleep":
         m.write_pair(0xAD, a.value // 10)
+    elif a.name == "auto-sleep":
+        valid = [v * 10 for v in AUTO_SLEEP_VALUES]
+        if a.value not in valid:
+            sys.exit(f"auto-sleep em segundos deve ser um de: {valid}")
+        m.write_pair(0xB5, a.value // 10)
     else:
         m.write_pair(addrs[a.name], a.value)
     print("ok")
@@ -380,9 +391,10 @@ def main():
     p.add_argument("--speed", type=int, default=5, choices=range(1, 11))
     p.add_argument("--brightness", type=int, default=10, choices=range(1, 11))
     p.set_defaults(f=cmd_led)
-    p = sp.add_parser("set", help="[escrita] lod/debounce/sleep/angle-snap/ripple/led-off-moving")
-    p.add_argument("name", choices=["lod", "debounce", "sleep", "angle-snap", "ripple",
-                                    "led-off-moving"])
+    p = sp.add_parser("set", help="[escrita] lod/debounce/sleep/auto-sleep/angle-snap/ripple/"
+                                  "led-off-moving/motion-sync")
+    p.add_argument("name", choices=["lod", "debounce", "sleep", "auto-sleep", "angle-snap",
+                                    "ripple", "led-off-moving", "motion-sync"])
     p.add_argument("value", type=int); p.set_defaults(f=cmd_set)
 
     a = ap.parse_args()

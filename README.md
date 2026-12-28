@@ -14,7 +14,7 @@ em [PROTOCOLO.md](PROTOCOLO.md).
 - **Polling rate:** 125, 250, 500 ou 1000 Hz
 - **Sensor:** LOD, debounce, angle snapping, ripple control e motion sync
 - **LED:** efeito, cor, velocidade e brilho; opção de apagar ao mover
-- **Energia:** tempo para dormir e leitura da bateria
+- **Energia:** tempo para dormir, auto sleep e leitura da bateria
 
 ## Requisitos
 
@@ -60,7 +60,8 @@ pantera stages 2           # 2 estágios ativos
 pantera stage 0            # usa o estágio 1
 pantera polling 500
 pantera led steady --color 00ffff --brightness 10
-pantera set debounce 4     # lod/debounce/sleep/angle-snap/ripple/led-off-moving
+pantera set debounce 4     # lod/debounce/sleep/auto-sleep/angle-snap/ripple/led-off-moving/motion-sync
+pantera set auto-sleep 60  # auto sleep em segundos (10, 20, 30, 60, 120 ... 600)
 ```
 
 Sem instalar, use `python3 pantera.py` e `python3 pantera_gtk.py` direto do
