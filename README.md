@@ -25,42 +25,51 @@ em [PROTOCOLO.md](PROTOCOLO.md).
 
 No Arch: `sudo pacman -S python-hid gtk4 libadwaita python-gobject`
 
-### Permissão no `/dev/hidraw`
+## Instalação
 
-Se der erro de permissão, crie `/etc/udev/rules.d/70-pantera.rules` com:
+**Arch:** o PKGBUILD está em `packaging/arch/`:
 
 ```
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="25a7", ATTRS{idProduct}=="fa7b|fa7c", TAG+="uaccess"
+packaging/arch/build.sh
+sudo pacman -U packaging/arch/pantera-pro-linux-*.pkg.tar.zst
 ```
 
-Depois rode `sudo udevadm control --reload && sudo udevadm trigger` e
-reconecte o receptor.
+**Outras distros:**
+
+```
+sudo make install          # /usr/local; regra udev em /etc/udev/rules.d
+sudo make uninstall
+```
+
+A instalação inclui uma regra udev (`data/70-pantera.rules`) que libera o
+`/dev/hidraw` do mouse para o usuário logado, sem root. Reconecte o receptor
+depois de instalar.
 
 ## Uso
 
-Interface gráfica:
-
-```
-python3 pantera_gtk.py
-```
+Interface gráfica: abra **Pantera** no menu de aplicativos, ou rode
+`pantera-gtk`.
 
 Linha de comando:
 
 ```
-python3 pantera.py info               # handshake, conexão e bateria
-python3 pantera.py dump               # lê e decodifica a configuração
-python3 pantera.py dpi 0 1600         # estágio 1 = 1600 DPI
-python3 pantera.py stages 2           # 2 estágios ativos
-python3 pantera.py stage 0            # usa o estágio 1
-python3 pantera.py polling 500
-python3 pantera.py led steady --color 00ffff --brightness 10
-python3 pantera.py set debounce 4     # lod/debounce/sleep/angle-snap/ripple/led-off-moving
+pantera info               # handshake, conexão e bateria
+pantera dump               # lê e decodifica a configuração
+pantera dpi 0 1600         # estágio 1 = 1600 DPI
+pantera stages 2           # 2 estágios ativos
+pantera stage 0            # usa o estágio 1
+pantera polling 500
+pantera led steady --color 00ffff --brightness 10
+pantera set debounce 4     # lod/debounce/sleep/angle-snap/ripple/led-off-moving
 ```
+
+Sem instalar, use `python3 pantera.py` e `python3 pantera_gtk.py` direto do
+repositório.
 
 Mexa no mouse antes de ler ou gravar. Quando ele está dormindo, só o receptor
 responde e os comandos de EEPROM ficam sem resposta.
 
-Faça um backup com `python3 pantera.py dump > backup.txt` antes de gravar
+Faça um backup com `pantera dump > backup.txt` antes de gravar
 qualquer coisa.
 
 ## Estrutura
@@ -71,6 +80,13 @@ qualquer coisa.
 | `pantera_gtk.py` | interface GTK 4 / libadwaita |
 | `PROTOCOLO.md` | documentação do protocolo HID e do mapa da EEPROM |
 | `ghidra_scripts/` | scripts usados para descompilar o app oficial |
+| `data/` | atalho `.desktop` e regra udev |
+| `Makefile` | instalação manual |
+| `packaging/arch/` | PKGBUILD |
+
+## Licença
+
+[MIT](LICENSE)
 
 ## Aviso
 

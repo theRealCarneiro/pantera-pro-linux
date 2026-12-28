@@ -1,0 +1,15 @@
+pkgbase = pantera-pro-linux
+	pkgdesc = Configurador do mouse Fallen Pantera Pro Wireless (DPI, polling, LED, sensor)
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/theRealCarneiro/pantera-pro-linux
+	arch = any
+	license = MIT
+	makedepends = git
+	depends = python
+	depends = python-hid
+	depends = python-gobject
+	depends = gtk4
+	depends = libadwaita
+
+pkgname = pantera-pro-linux

@@ -15,6 +15,8 @@ import time
 
 import hid
 
+__version__ = "0.1.0"
+
 VID = 0x25A7
 PIDS = (0xFA7B, 0xFA7C)  # cabo / receptor 2.4G
 CMD_PAGE, CMD_USAGE = 0xFF02, 0x02     # Feature report ID 0x08 (envio)

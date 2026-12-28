@@ -1,0 +1,38 @@
+# Built from this repository's working tree, no commit or download needed. Use it from
+# here (packaging/arch/build.sh, or makepkg), or from another directory that has
+# symlinks to this PKGBUILD and .SRCINFO (paru's [local-pkgbuilds]); the repository is
+# found through the PKGBUILD's link. After changing the code,
+# `paru -S --rebuild pantera-pro-linux` builds again.
+pkgname=pantera-pro-linux
+pkgver=0.1.0  # = __version__ in pantera.py (build.sh syncs it)
+pkgrel=1
+pkgdesc="Configurador do mouse Fallen Pantera Pro Wireless (DPI, polling, LED, sensor)"
+arch=('any')
+url="https://github.com/theRealCarneiro/pantera-pro-linux"
+license=('MIT')
+depends=(
+  'python'
+  'python-hid'      # hidapi (ctypes)
+  'python-gobject'  # interface
+  'gtk4'
+  'libadwaita'
+)
+makedepends=('git')
+_repo() { (cd "$(dirname "$(readlink -f "$startdir/PKGBUILD")")/../.." && pwd); }
+# The files a commit would have: tracked or new, without the ignored ones.
+_files() { git -C "$(_repo)" ls-files -z --cached --others --exclude-standard; }
+prepare() {
+  rm -rf "$srcdir/$pkgname"
+  mkdir -p "$srcdir/$pkgname"
+  (cd "$(_repo)" && _files | xargs -0 -I{} sh -c '[ -e "$1" ] && printf "%s\0" "$1"' _ {} \
+    | tar --null -T - -cf -) | tar -xf - -C "$srcdir/$pkgname"
+}
+check() {
+  cd "$pkgname"
+  python -m py_compile pantera.py pantera_gtk.py
+}
+package() {
+  cd "$pkgname"
+  make install DESTDIR="$pkgdir" PREFIX=/usr UDEVDIR=/usr/lib/udev/rules.d
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

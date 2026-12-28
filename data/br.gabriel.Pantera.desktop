@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pantera
+GenericName=Configurador de mouse
+Comment=Configura DPI, polling rate, LED e sensor do Fallen Pantera Pro Wireless
+Exec=pantera-gtk
+Icon=input-mouse
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=mouse;dpi;fallen;polling;led;
+StartupNotify=true
