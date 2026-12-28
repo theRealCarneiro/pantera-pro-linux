@@ -62,10 +62,44 @@ pantera polling 500
 pantera led steady --color 00ffff --brightness 10
 pantera set debounce 4     # lod/debounce/sleep/auto-sleep/angle-snap/ripple/led-off-moving/motion-sync
 pantera set auto-sleep 60  # auto sleep em segundos (10, 20, 30, 60, 120 ... 600)
+pantera bar                # estado para barras, ver abaixo
 ```
 
 Sem instalar, use `python3 pantera.py` e `python3 pantera_gtk.py` direto do
 repositório.
+
+## Barra (Waybar, Quickshell etc.)
+
+`pantera bar` imprime uma linha JSON no formato de módulo custom do Waybar e
+sai. Nunca termina com erro, então a barra sempre recebe um estado.
+
+```
+$ pantera bar
+{"text": "35%", "alt": "discharging", "tooltip": "Bateria: 35%\nDPI: 1600 (estágio 1/2)\nPolling: 1000 Hz", "class": ["discharging"], "percentage": 35}
+```
+
+| Campo | Valores |
+|---|---|
+| `text` | `"35%"`, ou vazio sem mouse |
+| `percentage` | 0–100 |
+| `alt` | `discharging`, `charging`, `offline` (receptor sem resposta do mouse), `disconnected` (sem receptor) |
+| `class` | `alt` mais `low` (≤ 20%) ou `critical` (≤ 10%) quando não está carregando |
+| `tooltip` | bateria; DPI e polling só quando o mouse está acordado |
+
+Opções: `--low N`, `--critical N`, `--no-dpi` (só bateria).
+
+A bateria vem do receptor e não acorda o mouse, então dá para chamar a cada
+30–60 s. Exemplo no Waybar:
+
+```jsonc
+"custom/mouse": {
+  "exec": "pantera bar",
+  "return-type": "json",
+  "interval": 60,
+  "format": "{icon} {text}",
+  "format-icons": ["󰂎", "󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
+}
+```
 
 Mexa no mouse antes de ler ou gravar. Quando ele está dormindo, só o receptor
 responde e os comandos de EEPROM ficam sem resposta.

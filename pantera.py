@@ -289,6 +289,63 @@ def decode_config(cfg):
     return info
 
 
+def bar_status(path=None, low=20, critical=10, with_dpi=True):
+    """Estado para barras (formato de módulo custom do Waybar).
+
+    Só a bateria é obrigatória: o receptor responde mesmo com o mouse dormindo.
+    DPI/polling vêm da EEPROM e só aparecem se o mouse estiver acordado; a leitura
+    usa timeout curto para não travar a barra.
+    """
+    out = {"text": "", "alt": "disconnected", "tooltip": "Mouse: receptor desconectado",
+           "class": ["disconnected"], "percentage": 0}
+    try:
+        m = Pantera(path)
+    except Exception:  # noqa: BLE001 (sem receptor, sem permissão, erro do hidapi)
+        return out
+    try:
+        try:
+            r = m.transact([CMD_POWER], timeout=0.5, retries=2)
+        except IOError:
+            r = None
+        if r is None or r[1] != 0:
+            out.update(alt="offline", tooltip="Mouse: sem resposta (desligado?)",
+                       **{"class": ["offline"]})
+            return out
+        pct, charging = r[5], bool(r[6])
+        state = "charging" if charging else "discharging"
+        cls = [state]
+        if not charging and pct <= critical:
+            cls.append("critical")
+        elif not charging and pct <= low:
+            cls.append("low")
+        tip = [f"Bateria: {pct}%" + (" (carregando)" if charging else "")]
+        if with_dpi:
+            try:
+                b = m.transact([CMD_READ, 0, 0, 0, 6], timeout=0.3, retries=1)
+                cfg = b[5:11]
+                if b[1] == 0 and ((cfg[2] + cfg[3]) & 0xFF) == 0x55 and cfg[4] < 8:
+                    n, cur = cfg[2], cfg[4]
+                    d = m.transact([CMD_READ, 0, 0, 0x0C + 4 * cur, 4], timeout=0.3, retries=1)
+                    if d[1] == 0:
+                        tip.append(f"DPI: {decode_dpi(d[5:9])[0]} (estágio {cur + 1}/{n})")
+                    hz = CODE_TO_POLL.get(cfg[0])
+                    if hz:
+                        tip.append(f"Polling: {hz} Hz")
+            except IOError:
+                pass  # mouse dormindo: só a bateria
+        out.update(text=f"{pct}%", alt=state, tooltip="\n".join(tip),
+                   percentage=pct, **{"class": cls})
+        return out
+    finally:
+        m.close()
+
+
+def cmd_bar(a):
+    import json
+    print(json.dumps(bar_status(a.path.encode() if a.path else None, a.low, a.critical,
+                                not a.no_dpi), ensure_ascii=False), flush=True)
+
+
 def cmd_info(m, a):
     cid, mid, st = m.handshake()
     print(f"dispositivo: {m.path.decode()}  cid=0x{cid:02x} mid=0x{mid:02x} status={st}")
@@ -372,6 +429,12 @@ def main():
     ap.add_argument("--path", help="ex.: /dev/hidraw4 (padrão: detectar)")
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("info", help="handshake, conexão e bateria").set_defaults(f=cmd_info)
+    p = sp.add_parser("bar", help="uma linha JSON no formato do Waybar (bateria, DPI)")
+    p.add_argument("--low", type=int, default=20, help="%% para a classe 'low' (padrão 20)")
+    p.add_argument("--critical", type=int, default=10,
+                   help="%% para a classe 'critical' (padrão 10)")
+    p.add_argument("--no-dpi", action="store_true", help="não lê DPI/polling (só bateria)")
+    p.set_defaults(f=None, bar=True)
     sp.add_parser("dump", help="lê e decodifica a config (0x00-0xB7)").set_defaults(f=cmd_dump)
     p = sp.add_parser("read", help="lê EEPROM bruta")
     p.add_argument("addr"); p.add_argument("size"); p.set_defaults(f=cmd_read)
@@ -398,6 +461,9 @@ def main():
     p.add_argument("value", type=int); p.set_defaults(f=cmd_set)
 
     a = ap.parse_args()
+    if getattr(a, "bar", False):  # nunca falha: a barra mostra o estado
+        cmd_bar(a)
+        return
     try:
         m = Pantera(a.path.encode() if a.path else None)
     except IOError as e:
