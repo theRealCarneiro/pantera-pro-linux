@@ -11,6 +11,7 @@ packaging/arch/pkg/
 *.pkg.tar.zst
 
 # Locais
+NOTAS_AGENTE.md
 backup*.txt
 __pycache__/
 *.pyc
