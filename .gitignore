@@ -1,0 +1,11 @@
+# Binários e código da Fallen (proprietários, não redistribuir)
+*.exe
+inno/
+decomp.c
+hid.c
+ghidra_proj/
+
+# Locais
+backup*.txt
+__pycache__/
+*.pyc
